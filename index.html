@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Лидер Центр — арьсны бөөний төв</title>
+<meta name="description" content="Лидер Центр — гутал, цүнх, түрийвчний арьсан материалын бөөний төв. Дэц 180₮-аас. БЗД, Офицеруудын ордон. Утас 9999-9657, 9999-9834.">
+<link rel="icon" href="images/logo.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working leather supply house — warm, exact, practical.
+   IDEA: a tannery swatch book: each material is a hide-shaped swatch with a hang tag.
+   PICTURE: the live swatch wall itself (customer) and the stock ledger (admin).
+   COLOUR+TYPE: saddle-tan header field, white ground, espresso ink, teal thread accent; Archivo throughout.
+   LAYOUT: tan band with stitched edge + nav, filters, swatch grid; admin = KPI strip, ledger table, dialogs. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15100c);--ink:light-dark(#2a1c13,#f2e8de);--mut:light-dark(#75625a,#b4a293);
+--tan:light-dark(#d4161c,#9e1015);--tanink:#ffffff;--yel:#ffd23f;--yelink:#3a1500;--line:light-dark(#eadfd5,#33271f);
+--card:light-dark(#ffffff,#1e1712);--soft:light-dark(#f7f1eb,#221a14);
+--acc:light-dark(#c8141a,#ff5a5f);--accink:light-dark(#fff,#2a0002);
+--bad:light-dark(#b3261e,#ff8a80);--warn:light-dark(#9a5b00,#f2b45a);--ok:light-dark(#2e6b2f,#8fd18f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
+h1,h2,.price,.kpi b,.promo b{font-family:Oswald,Inter,sans-serif;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--tan);color:var(--tanink);position:relative;padding-bottom:clamp(26px,3vw,40px)}
+header::after{content:"";position:absolute;left:10px;right:10px;bottom:10px;border-bottom:2px dashed color-mix(in srgb,var(--tanink) 55%,transparent)}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(30px,4.4vw,48px);font-weight:700;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:16px}
+.brand img{width:clamp(64px,8vw,92px);height:clamp(64px,8vw,92px);border-radius:50%;border:3px solid #fff;box-shadow:0 6px 18px -6px #0008;object-fit:cover;background:#fff}
+header p{margin:6px 0 0;opacity:.88;max-width:60ch}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav a{color:var(--tanink);text-decoration:none;padding:10px 16px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--tanink) 45%,transparent);min-height:44px;display:inline-flex;align-items:center;gap:8px;font-weight:600}
+nav a.on{background:var(--tanink);color:var(--tan)}
+.count{background:var(--acc);color:var(--accink);border-radius:999px;font-size:13px;padding:0 8px;line-height:22px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.btn.p{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.btn.d{color:var(--bad);border-color:currentColor;background:transparent}
+.btn.s{min-height:36px;padding:0 12px;font-size:14px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;width:100%;font-size:16px}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mut);font-weight:500}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink)}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:12px;align-items:end}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink)}
+.chk input{width:20px;min-height:20px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px;margin-top:22px}
+.sw{all:unset;cursor:pointer;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.sw:hover{transform:translateY(-3px);box-shadow:0 10px 24px -14px #0006}
+.sw:focus-visible{outline:3px solid var(--acc)}
+.ph{aspect-ratio:4/3;background:var(--soft);display:grid;place-items:center;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph svg{width:86%;height:86%}
+.tag{padding:14px 16px 16px;display:grid;gap:4px;position:relative}
+.tag::before{content:"";position:absolute;top:-9px;right:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--line)}
+.tag h3{font-size:18px;font-weight:600}
+.meta{color:var(--mut);font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.price{font-weight:700;font-size:20px;white-space:nowrap;color:var(--acc)}
+.price small{font-weight:500;color:var(--mut);font-size:13px}
+.pill{font-size:13px;padding:2px 10px;border-radius:999px;white-space:nowrap;font-weight:600;background:color-mix(in srgb,currentColor 12%,transparent)}
+.in{color:var(--ok)}.low{color:var(--warn)}.out{color:var(--bad)}
+.empty{padding:48px 20px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:14px;margin-top:22px}
+.note{font-size:14px;color:var(--mut);margin-top:12px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.kpi{background:var(--card);padding:16px 18px}
+.kpi b{display:block;font-size:clamp(22px,2.6vw,32px);font-weight:800;white-space:nowrap}
+.kpi span{font-size:14px;color:var(--mut)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 12px}
+.tools input{max-width:320px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:500;padding:8px 10px;border-bottom:1.5px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;white-space:nowrap}
+.th{width:56px;height:42px;border-radius:8px;overflow:hidden;background:var(--soft);display:grid;place-items:center}
+.th img{width:100%;height:100%;object-fit:cover}.th svg{width:90%;height:90%}
+.bar{height:6px;border-radius:3px;background:var(--soft);margin-top:4px;width:90px;margin-left:auto;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.bar i.l{background:var(--warn)}.bar i.o{background:var(--bad)}
+.sm{font-size:13px;color:var(--mut)}
+.badge{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--mut);margin-left:6px}
+dialog{border:0;border-radius:18px;padding:0;background:var(--bg);color:var(--ink);width:min(860px,94vw);max-height:92vh;box-shadow:0 30px 80px -20px #000a}
+dialog::backdrop{background:#1a0f08a8}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.dh h2{font-size:24px}
+.x{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:10px;font-size:26px}
+.x:focus-visible{outline:3px solid var(--acc)}
+.db{padding:22px}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:12px;background:var(--soft);aspect-ratio:4/3}
+.gal>*{flex:0 0 100%;scroll-snap-align:start;display:grid;place-items:center}
+.gal img{width:100%;height:100%;object-fit:cover}.gal svg{width:80%}
+.galnav{display:flex;justify-content:space-between;margin-top:8px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:14px 0;font-size:15px}
+dt{color:var(--mut)}dd{margin:0;font-weight:500}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.fgrid .w2{grid-column:span 2}.fgrid .w3{grid-column:1/-1}
+.photos{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.pt{position:relative;width:96px;height:72px;border-radius:10px;overflow:hidden;background:var(--soft)}
+.pt img{width:100%;height:100%;object-fit:cover}
+.pt button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:#000b;color:#fff;cursor:pointer;line-height:1}
+.pt .cv{position:absolute;left:4px;bottom:4px;font-size:11px;background:#000b;color:#fff;border-radius:4px;padding:0 5px}
+.up{width:96px;height:72px;border:2px dashed var(--line);border-radius:10px;display:grid;place-items:center;cursor:pointer;color:var(--mut);font-size:13px;text-align:center}
+.df{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:16px 22px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--bg)}
+.req{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:12px;margin-bottom:12px;background:var(--card)}
+.req p{margin:6px 0 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:10px;transition:.25s;pointer-events:none;z-index:9;max-width:90vw}
+#toast.on{opacity:1;transform:translateX(-50%)}
+img.broken{visibility:hidden}
+.hide{display:none!important}
+.promo{background:var(--yel);color:var(--yelink)}
+.promo .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:center}
+.promo b{display:block;font-size:clamp(24px,3.4vw,40px);line-height:1.08;text-transform:uppercase;font-weight:700}
+.promo .burst{display:inline-block;background:var(--tan);color:#fff;font-family:Oswald,sans-serif;font-weight:700;font-size:clamp(22px,3vw,34px);padding:4px 16px;border-radius:10px;transform:rotate(-2deg);margin-top:8px}
+.promo ul{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px 18px;font-weight:600}
+.promo li::before{content:"✓ ";color:var(--tan);font-weight:800}
+.promo img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;border:3px dashed var(--tan);padding:4px;background:#fff}
+.contact{background:var(--tan);color:#fff}
+.contact .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.contact h2{font-size:clamp(24px,3vw,34px);text-transform:uppercase;grid-column:1/-1}
+.contact .c{border:2px dashed #ffffff8c;border-radius:14px;padding:16px}
+.contact .c span{display:block;font-size:13px;opacity:.85}
+.contact .c b{font-size:18px;overflow-wrap:anywhere}
+.contact a{color:#fff}
+.maplink{display:inline-flex;flex-direction:column;margin-top:10px;background:#fff;color:var(--tan)!important;font-weight:700;text-decoration:none;border-radius:10px;padding:8px 14px;min-height:44px;justify-content:center}
+.maplink span{display:inline!important;font-size:15px!important;opacity:1!important}
+.maplink small{font-weight:500;color:#7a1a1a;font-size:12px}
+.fblink{grid-column:1/-1;display:flex;flex-direction:column;gap:2px;background:#fff;color:var(--tan)!important;text-decoration:none;border-radius:14px;padding:14px 20px;min-height:44px;box-shadow:0 8px 20px -10px #0007}
+.fblink b{font-family:Oswald,Inter,sans-serif;font-size:clamp(20px,2.6vw,28px);text-transform:uppercase}
+.fblink b::after{content:" →"}
+.fblink span{color:#5a1a1a;font-size:14px}
+.fbmini{display:inline-block;margin-top:6px;color:var(--acc);font-weight:600}
+.contact p{grid-column:1/-1;margin:0;font-weight:600}
+@media(max-width:700px){.promo .wrap,.contact .wrap{grid-template-columns:minmax(0,1fr)}}
+.lang{all:unset;cursor:pointer;min-height:44px;padding:0 14px;border-radius:999px;background:color-mix(in srgb,var(--tanink) 18%,transparent);font-weight:800;display:inline-flex;align-items:center}
+.lang:focus-visible{outline:3px solid var(--tanink)}
+footer{color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters .q{grid-column:1/-1}}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}.fgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.req{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.tag{padding:12px}.tag h3{font-size:16px}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack .bar{margin-left:0}}
+@media(max-width:420px){.grid{grid-template-columns:minmax(0,1fr)}.fgrid{grid-template-columns:minmax(0,1fr)}.fgrid .w2{grid-column:auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== redesign ===== */
+:root{--hero:#1f110c;--hero2:#3a1a10;--alt:light-dark(#f7f2ee,#1b1310)}
+header.top{position:sticky;top:0;z-index:20;background:var(--tan);color:#fff;padding:10px max(5vw,16px);box-shadow:0 6px 20px -12px #000a}
+header.top::after{display:none}
+header.top{display:block}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+.brand img{width:54px;height:54px;border-width:2px}
+.brand b{display:block;font-family:Oswald,Inter,sans-serif;font-size:24px;text-transform:uppercase;line-height:1}
+.brand small{display:block;font-size:13px;opacity:.9}
+nav a{border-color:#ffffff66;min-height:40px;padding:8px 14px}
+.hero{background:radial-gradient(120% 90% at 85% 10%,#a3141a55,transparent 60%),radial-gradient(80% 70% at 0% 100%,#5a2412aa,transparent 60%),linear-gradient(160deg,var(--hero2),var(--hero));color:#fff;padding:clamp(36px,6vw,80px) max(5vw,16px) clamp(40px,6vw,84px);overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:center}
+.eyebrow{display:inline-block;background:#ffffff1a;border:1px solid #ffffff33;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600}
+.hero h1{font-size:clamp(34px,4.4vw,56px);line-height:1.02;text-transform:uppercase;margin:16px 0 14px}
+.lead{font-size:clamp(16px,1.5vw,19px);opacity:.88;max-width:46ch;margin:0}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.btn.big{min-height:52px;padding:0 26px;font-size:17px;border-radius:12px}
+.btn.ghost{background:transparent;color:#fff;border-color:#ffffff88}
+.btn.dark{background:var(--yelink);color:var(--yel);border-color:var(--yelink);margin-top:18px}
+.btn.p{box-shadow:0 10px 24px -10px #d4161ccc}
+.btn{transition:transform .15s,box-shadow .15s}.btn:hover{transform:translateY(-2px)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:30px;max-width:520px}
+.stats div{border-left:3px solid var(--yel);padding-left:12px}
+.stats b{display:block;font-family:Oswald,Inter,sans-serif;font-size:clamp(24px,2.8vw,34px);color:var(--yel);white-space:nowrap}
+.stats span{font-size:13px;opacity:.8}
+.collage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;position:relative}
+.collage button{all:unset;cursor:pointer;position:relative;border-radius:18px;overflow:hidden;aspect-ratio:1;box-shadow:0 20px 40px -18px #000;background:#2a1712}
+.collage button:nth-child(1){transform:rotate(-2deg)}.collage button:nth-child(2){transform:rotate(1.5deg) translateY(18px)}
+.collage button:nth-child(3){transform:rotate(1deg) translateY(-6px)}.collage button:nth-child(4){transform:rotate(-1.5deg) translateY(12px)}
+.collage img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.collage button:hover img{transform:scale(1.07)}
+.collage button:focus-visible{outline:3px solid var(--yel)}
+.collage .cap{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;align-items:end;gap:6px;color:#fff;font-size:13px;font-weight:600;text-shadow:0 1px 6px #000}
+.collage .cap i{font-style:normal;background:var(--yel);color:var(--yelink);font-family:Oswald,sans-serif;font-size:16px;padding:2px 8px;border-radius:6px;text-shadow:none;white-space:nowrap}
+.ticket{position:absolute;z-index:2;left:-14px;bottom:-26px;transform:rotate(-6deg);background:var(--yel);color:var(--yelink);border-radius:14px;padding:12px 20px;text-align:center;box-shadow:0 16px 30px -12px #000;font-family:Oswald,sans-serif;pointer-events:none;border:2px dashed var(--yelink)}
+.ticket small{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.ticket b{font-size:clamp(26px,3vw,38px);white-space:nowrap}
+.ticker{background:var(--yel);color:var(--yelink);overflow:hidden;border-block:3px solid var(--yelink)}
+.track{display:flex;width:max-content;animation:tick 32s linear infinite}
+.track span{font-family:Oswald,sans-serif;font-weight:700;font-size:20px;text-transform:uppercase;padding:12px 26px;white-space:nowrap}
+.track span::after{content:"✦";margin-left:52px;color:var(--tan)}
+@keyframes tick{to{transform:translateX(-50%)}}
+.sh{font-size:clamp(28px,3.6vw,42px);text-transform:uppercase}
+.steps{background:var(--alt)}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:24px}
+.step{background:var(--card);border-radius:18px;padding:24px;border:1px solid var(--line);position:relative}
+.step svg{width:48px;height:48px;color:var(--tan)}
+.step h3{font-family:Oswald,Inter,sans-serif;font-size:24px;text-transform:uppercase;margin:12px 0 6px}
+.step p{margin:0;color:var(--mut)}
+.promo{background:var(--yel)}
+.promo img{border:0;padding:0;border-radius:20px;box-shadow:0 20px 40px -20px #0008;transform:rotate(1.5deg)}
+#shop{background:var(--bg)}
+.chead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.ccount{color:var(--mut);font-weight:600}
+.filters{background:var(--alt);padding:14px;border-radius:16px}
+.chip{font-weight:600}.chip.on{background:var(--tan);border-color:var(--tan);color:#fff}
+.grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:24px}
+.card{all:unset;cursor:pointer;display:flex;flex-direction:column;background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--line);transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-5px);box-shadow:0 22px 40px -22px #000a}
+.card:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.card .ph{aspect-ratio:1;position:relative}
+.card .ph img{transition:transform .5s}.card:hover .ph img{transform:scale(1.07)}
+.ribbon{position:absolute;top:12px;left:12px;background:var(--tan);color:#fff;font-weight:800;font-size:13px;padding:4px 10px;border-radius:8px;text-transform:uppercase;letter-spacing:.03em}
+.ptag{position:absolute;right:12px;bottom:12px;background:var(--yel);color:var(--yelink);font-family:Oswald,sans-serif;font-weight:700;font-size:22px;padding:4px 12px;border-radius:10px;box-shadow:0 6px 16px -6px #0009;white-space:nowrap}
+.ptag small{font-family:Inter,sans-serif;font-size:12px;font-weight:600}
+.card .body{padding:16px 18px 18px;display:grid;gap:6px}
+.card h3{font-size:18px;font-weight:700;line-height:1.25}
+.more{color:var(--acc);font-weight:700;font-size:14px;white-space:nowrap}
+.contact h2{font-size:clamp(28px,3.6vw,42px)}
+.rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.rv.shown{opacity:1;transform:none}
+.collage.rv.shown button:nth-child(2){transition-delay:.08s}
+  .collage:empty{display:none}
+@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.grid.anim .card{animation:up .6s ease both;animation-delay:calc(var(--i)*60ms)}
+@media(max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.collage{max-width:560px}}
+@media(max-width:700px){.sgrid{grid-template-columns:minmax(0,1fr)}.brand small{display:none}.brand img{width:44px;height:44px}nav a{padding:6px 10px;font-size:14px}}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.card .body{padding:12px}.card h3{font-size:15px}.ptag{font-size:17px;right:8px;bottom:8px}.ribbon{font-size:11px;top:8px;left:8px}.stats{gap:8px}.more{display:none}}
+@media(max-width:380px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ticket{left:6px;bottom:-18px;padding:8px 14px}.collage{gap:10px}.collage .cap span{display:none}.eyebrow{font-size:12px}}
+.mbar{display:none}
+@media(max-width:700px){.mbar:not(.hide){display:grid;grid-template-columns:1fr 1fr;gap:8px;position:fixed;left:10px;right:10px;bottom:10px;z-index:30}
+.mbar a{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;font-weight:800;text-decoration:none;background:var(--tan);color:#fff;box-shadow:0 10px 24px -10px #000a}
+.mbar a.fbb{background:var(--yel);color:var(--yelink)}.mbar a.hide{display:none}.mbar:has(a.hide){grid-template-columns:1fr}
+footer{padding-bottom:84px}}
+.contact .c b a{color:#fff;text-decoration:none}
+@media(prefers-reduced-motion:reduce){.track{animation:none;flex-wrap:wrap;width:auto}.rv{opacity:1;transform:none}.grid.anim .card{animation:none}.card:hover,.btn:hover{transform:none}}
+
+/* ===== mobile polish ===== */
+.contact .c b a{display:inline-block;padding:8px 0;min-height:40px}
+.x{flex:none}
+.dh h2{min-width:0;overflow-wrap:anywhere}
+body:has(dialog[open]) .mbar{display:none!important}
+html:has(dialog[open]){overflow:hidden}
+.pt button{width:34px;height:34px;font-size:16px}
+.pt{width:110px;height:84px}.up{width:110px;height:84px}
+.admlink,#foot a{display:inline-flex;align-items:center;min-height:44px}
+.fbmini{display:inline-flex;align-items:center;min-height:44px}
+.chk{min-height:44px}.chk input{width:22px;height:22px;min-height:22px;flex:none}
+@media(max-width:600px){
+  dialog{width:100vw;max-width:100vw;max-height:92dvh;margin:auto 0 0;border-radius:20px 20px 0 0}
+  dialog[open]{animation:sheet .25s ease}
+  .dh{padding:14px 16px}.dh h2{font-size:20px}
+  .db{padding:16px}.df{padding:12px 16px}
+  .df{flex-wrap:wrap}.df .btn{flex:1;padding:0 12px}.df>span{display:flex;gap:8px;flex:1 1 100%}.df>.btn.d{flex:1 1 100%}.df>span:empty{display:none}
+  .gal{border-radius:10px}
+  .kpis .kpi:last-child:nth-child(odd){grid-column:1/-1}
+  .tabs{gap:6px}.tabs .chip{min-height:40px;padding:0 12px;font-size:14px}
+  .tools>*{flex:1 1 140px}.tools input,.tools select{max-width:none!important}
+  .stack tr{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;background:var(--card)}
+  .stack td:first-child{padding-inline-start:0}.stack td:first-child::before{display:none}
+  .stack td:last-child{padding-inline-start:0;display:flex;gap:8px}.stack td:last-child::before{display:none}
+  .stack td:last-child .btn{flex:1}
+  .req{padding:12px}
+  body:has(.mbar:not(.hide)) footer{padding-bottom:96px}
+  .hero{padding-top:28px}
+  .cta .btn{flex:1;padding:0 14px;white-space:nowrap;font-size:16px}
+  .tools input[type=search]{flex:1 1 100%}.tools .btn{white-space:nowrap;padding:0 12px}
+  #admin.band{padding-top:16px}
+  .mbar a{font-size:15px;padding:0 8px;text-align:center;line-height:1.15}
+}
+@keyframes sheet{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+.ftr{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.admlink{color:var(--mut);font-size:13px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="sheen" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
+<pattern id="grain" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#000" opacity=".16"/><circle cx="5.5" cy="5" r=".6" fill="#fff" opacity=".12"/></pattern>
+<path id="hide" d="M40 20Q60 8 80 18Q100 6 120 18Q140 8 160 20Q178 40 170 62Q186 80 172 100Q178 124 156 132Q140 144 120 134Q100 146 80 134Q60 144 44 132Q22 124 28 100Q14 80 30 62Q22 40 40 20Z"/>
+</defs></svg>
+
+<header class="top" id="top">
+  <div class="wrap topbar">
+    <a class="brand" href="#" id="brandLink"><img id="logo" class="hide" alt=""><span><b id="shopName">Лидер Центр</b><small data-i="wholesale">Арьсны бөөний төв</small></span></a>
+    <nav id="nav">
+      <a href="#" id="navShop" data-i="catalog">Каталог</a>
+      <a href="#mine" id="navMine" class="hide" data-i="mine">Миний хүсэлтүүд</a>
+      <a href="#admin" id="navAdmin" class="hide"><span data-i="admin">Удирдлага</span> <span class="count hide" id="newCount"></span></a>
+      <button class="lang" id="langBtn" aria-label="Switch to English">EN</button>
+    </nav>
+  </div>
+</header>
+
+<div id="shopTop">
+<section class="hero"><div class="wrap">
+  <div class="htext rv">
+    <span class="eyebrow" id="tagline"></span>
+    <h1 data-i="heroT">Гутал, цүнх, түрийвчний арьс — бөөний үнээр</h1>
+    <p class="lead" data-i="heroL">Хүссэн хээ, өнгө, зузаанаа сонгоод дэцээр нь аваарай. Зурагт ороогүй маш их загвар дэлгүүрт бий.</p>
+    <div class="cta"><button class="btn big p" data-go="catalog" data-i="ctaShop">Каталог үзэх</button><button class="btn big ghost" data-go="contact" data-i="ctaContact">Холбогдох</button></div>
+    <div class="stats"><div><b id="stMin">—</b><span data-i="stMin">дэцийн үнэ эхэлнэ</span></div><div><b id="stCount">—</b><span data-i="stCount">төрлийн арьс</span></div><div><b>10×10</b><span data-i="stUnit">см = 1 дэц</span></div></div>
+  </div>
+  <div class="collage rv" id="collage"></div>
+</div></section>
+<div class="ticker" id="ticker" aria-hidden="true"><div class="track" id="track"></div></div>
+
+<section class="steps band"><div class="wrap">
+  <h2 class="sh rv" data-i="howT">Захиалах нь амархан</h2>
+  <div class="sgrid">
+    <div class="step rv"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 8q6-4 12 0q6-4 12 0q6 8 2 16q4 8-2 16q-6 4-12 0q-6 4-12 0q-6-8-2-16q-4-8 2-16z" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="4 3"/></svg><h3 data-i="s1T">Сонгох</h3><p data-i="s1P">Каталогоос арьсаа сонгоод үнэ, зузаан, үлдэгдлийг нь хараарай.</p></div>
+    <div class="step rv"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 10h32a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H22l-10 8v-8H8a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M14 22h20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><h3 data-i="s2T">Хүсэлт илгээх</h3><p data-i="s2P">Хэдэн дэц хэрэгтэйгээ бичээд хүсэлт илгээх, эсвэл Facebook-ээр шууд бичээрэй.</p></div>
+    <div class="step rv"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 44s14-13 14-24a14 14 0 0 0-28 0c0 11 14 24 14 24z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="20" r="5" fill="currentColor"/></svg><h3 data-i="s3T">Ирж авах</h3><p data-i="s3P">Дэлгүүрт ирж өөрийн нүдээр үзээд аваарай — БЗД, Офицеруудын ордон.</p></div>
+  </div>
+</div></section>
+
+<section class="promo band" id="promo"><div class="wrap">
+  <div class="rv"><b id="promoTxt">Хямдралын тасаг шинээр нээгдлээ!</b><span class="burst" id="promoPrice"></span>
+  <ul><li data-i="pr1">Хямд үнийн бодлого</li><li data-i="pr2">Маш өргөн сонголт</li><li data-i="pr3">Хамгийн доод үнэ</li></ul>
+  <button class="btn big dark" data-go="catalog" data-i="ctaSale">Хямдралтай арьс үзэх</button></div>
+  <img id="promoImg" class="hide rv" alt="">
+</div></section>
+</div>
+
+<main>
+<section id="shop" class="band"><div class="wrap">
+  <div class="chead"><h2 class="sh" data-i="catT">Арьсны каталог</h2><span class="ccount" id="cCount"></span></div>
+  <div class="filters">
+    <label class="q"><span data-i="search">Материал хайх</span><input id="q" type="search" data-ip="searchPh" placeholder="Нэр, өнгө, өнгөлгөө…"></label>
+    <label><span data-i="tannage">Идээлгээ</span><select id="fTan"></select></label>
+    <label><span data-i="sort">Эрэмбэлэх</span><select id="fSort"><option value="name" data-i="sName">Нэрээр</option><option value="pa" data-i="sPa">Үнэ: багаас их</option><option value="pd" data-i="sPd">Үнэ: ихээс бага</option><option value="t" data-i="sT">Зузаанаар</option></select></label>
+    <label class="chk"><input id="fStock" type="checkbox"> <span data-i="inOnly">Зөвхөн нөөцтэй</span></label>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="grid" class="grid" aria-live="polite"></div>
+  <div id="shopMsg" class="empty">Каталогийг ачаалж байна…</div>
+</div></section>
+
+<section id="admin" class="band hide"><div class="wrap">
+  <div class="tabs" role="tablist">
+    <button class="chip on" data-tab="inv" data-i="tabInv">Бараа материал</button>
+    <button class="chip" data-tab="req" data-i="tabReq">Харилцагчийн хүсэлт</button>
+    <button class="chip" data-tab="set" data-i="tabSet">Дэлгүүрийн тохиргоо</button>
+    <button class="chip" id="logoutBtn" data-i="logout">Гарах</button>
+  </div>
+  <div id="tab-inv">
+    <div class="kpis" id="kpis"></div>
+    <div class="tools">
+      <input id="aq" type="search" data-ip="aqPh" data-ia="aqPh" placeholder="Нэр, SKU, байршлаар хайх…">
+      <select id="aFilter" style="max-width:220px" data-ia="filter"><option value="" data-i="fAll">Бүх бараа</option><option value="low" data-i="fLow">Цөөрсөн эсвэл дууссан</option><option value="hidden" data-i="fHidden">Каталогт харагдахгүй</option></select>
+      <span style="flex:1"></span>
+      <button class="btn" id="copyCsv" data-i="copyCsv">CSV хуулах</button>
+      <button class="btn p" id="addBtn" data-i="add">+ Материал нэмэх</button>
+    </div>
+    <div class="scroll"><table class="stack" id="invTable"><thead><tr><th></th><th data-i="cMat">Материал</th><th data-i="cType">Төрөл</th><th class="n" data-i="cThick">Зузаан</th><th class="n" data-i="cStock">Үлдэгдэл</th><th class="n" data-i="cPrice">Үнэ</th><th class="n" data-i="cCost">Өртөг</th><th data-i="cLoc">Байршил</th><th data-i="cShop">Каталог</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div id="invEmpty" class="empty hide" data-i="invEmpty">Одоогоор материал алга. “+ Материал нэмэх” дарж эхний арьсаа нэмнэ үү.</div>
+    <p class="note" id="sampleNote"></p>
+  </div>
+  <div id="tab-req" class="hide"><div id="reqList"></div></div>
+  <div id="tab-set" class="hide">
+    <form id="setForm" class="fgrid" style="max-width:760px">
+      <label class="w2"><span data-i="setName">Дэлгүүрийн нэр</span><input id="s_name" required maxlength="60"></label>
+      <label><span data-i="setCur">Валютын тэмдэг</span><input id="s_cur" maxlength="4" placeholder="₮"></label>
+      <label class="w3"><span data-i="setTag">Уриа (монгол)</span><input id="s_tag" maxlength="140"></label>
+      <label class="w3"><span data-i="setTagEn">Уриа (англи, заавал биш)</span><input id="s_tag_en" maxlength="140"></label>
+      <label class="w3"><span data-i="setContact">Харилцагчдад харагдах холбоо барих мэдээлэл</span><input id="s_contact" maxlength="140" data-ip="contactPh" placeholder="Утас, имэйл эсвэл шоурумын хаяг"></label>
+      <label class="w3"><span data-i="addr">Хаяг</span><input id="s_addr" maxlength="160"></label>
+      <label class="w3"><span data-i="setCoord">Байршлын координат (өргөрөг, уртраг)</span><input id="s_coord" maxlength="60" placeholder="47.914917, 106.974627"></label>
+      <label><span data-i="phone">Утас</span><input id="s_phone" maxlength="60"></label>
+      <label class="w2"><span data-i="email">Имэйл</span><input id="s_email" maxlength="80"></label>
+      <label class="w3"><span data-i="setFb">Facebook хуудасны холбоос</span><input id="s_fb" type="url" maxlength="200" placeholder="https://www.facebook.com/..."></label>
+      <label class="w2"><span data-i="setPromo">Сурталчилгааны гарчиг (монгол)</span><input id="s_promo" maxlength="120"></label>
+      <label><span data-i="setPromoPrice">Онцлох үнэ</span><input id="s_promoPrice" maxlength="40" placeholder="дэц 180₮–200₮"></label>
+      <label class="w3"><span data-i="setPromoEn">Сурталчилгааны гарчиг (англи)</span><input id="s_promo_en" maxlength="120"></label>
+      <div class="w3"><button class="btn p" data-i="saveSet">Тохиргоо хадгалах</button></div>
+    </form>
+  </div>
+</div></section>
+</main>
+
+<section class="contact band" id="contact"><div class="wrap">
+  <h2 class="rv" data-i="visit">Дэлгүүрт ирж үзээрэй!</h2>
+  <div class="c"><span data-i="addr">Хаяг</span><b id="cAddr"></b><a id="cMap" class="maplink hide" target="_blank" rel="noopener"><span data-i="openMap">Газрын зураг дээр харах →</span><small id="cCoord"></small></a></div>
+  <div class="c"><span data-i="phone">Утас</span><b id="cPhone"></b></div>
+  <div class="c"><span data-i="email">Имэйл</span><b id="cEmail"></b></div>
+  <a id="cFb" class="fblink hide" target="_blank" rel="noopener"><b data-i="contactDirect">Бидэнтэй шууд холбогдоорой</b><span data-i="fbSub">Facebook хуудас руу орж зурвас бичээрэй</span></a>
+  <p data-i="moreModels">Зурагт ороогүй маш их загвар байгаа ♥</p>
+</div></section>
+<footer class="band"><div class="wrap ftr"><span id="foot"></span><a href="#login" id="loginLink" class="admlink" data-i="adminLogin">Админ нэвтрэх</a></div></footer>
+
+<dialog id="dDetail"><div class="dh"><h2 id="dTitle"></h2><button class="x" data-close data-ia="close" aria-label="Хаах">×</button></div><div class="db two">
+  <div><div class="gal" id="gal" tabindex="0"></div><div class="galnav" id="galNav"><button class="btn s" id="gPrev" data-i="prev">← Өмнөх</button><button class="btn s" id="gNext" data-i="next">Дараах →</button></div></div>
+  <div><div id="dInfo"></div>
+    <form id="reqForm">
+      <h3 style="font-size:18px;margin:8px 0 10px" data-i="requestThis">Энэ материалыг захиалах хүсэлт</h3>
+      <div class="fgrid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+        <label><span data-i="qty">Тоо хэмжээ (дэц)</span><input id="r_qty" type="number" min="1" step="1" required></label>
+        <label><span data-i="yourName">Таны нэр</span><input id="r_name" required maxlength="80"></label>
+        <label style="grid-column:1/-1"><span data-i="contact">Утас эсвэл имэйл</span><input id="r_contact" required maxlength="120"></label>
+        <label style="grid-column:1/-1"><span data-i="notes">Тэмдэглэл</span><textarea id="r_msg" maxlength="600" data-ip="notesPh" placeholder="Төсөл, зүсэлт, хүргэлт…"></textarea></label>
+      </div>
+      <button class="btn p" style="margin-top:12px;width:100%" data-i="send">Хүсэлт илгээх</button>
+      <p class="sm" id="reqHint"></p><a id="dFb" class="fbmini hide" target="_blank" rel="noopener" data-i="contactDirect">Бидэнтэй шууд холбогдоорой</a>
+    </form>
+  </div>
+</div></dialog>
+
+<dialog id="dMine"><div class="dh"><h2 data-i="mine">Миний хүсэлтүүд</h2><button class="x" data-close data-ia="close" aria-label="Хаах">×</button></div><div class="db" id="mineList"></div></dialog>
+
+<dialog id="dEdit"><form id="mForm"><div class="dh"><h2 id="eTitle"></h2><button type="button" class="x" data-close data-ia="close" aria-label="Хаах">×</button></div><div class="db">
+  <label><span data-i="photos">Зургууд</span> <span class="sm" data-i="coverNote">(эхний зураг нүүр зураг болно)</span></label>
+  <div class="photos" id="ePhotos"></div>
+  <p class="sm hide" id="noAssets" data-i="noAssets">Зураг оруулах эрх зөвхөн энэ хуудсыг засах эрхтэй хүмүүст байна.</p>
+  <div class="fgrid" style="margin-top:18px">
+    <label class="w2"><span data-i="fName">Нэр (монгол)</span><input id="m_name" required maxlength="80" data-ip="namePh"></label>
+    <label><span>SKU</span><input id="m_sku" maxlength="30"></label>
+    <label class="w3"><span data-i="fNameEn">Нэр (англи, заавал биш)</span><input id="m_name_en" maxlength="80"></label>
+    <label><span data-i="cType">Төрөл</span><select id="m_type"></select></label>
+    <label><span data-i="tannage">Идээлгээ</span><select id="m_tannage"></select></label>
+    <label><span data-i="grade">Зэрэг</span><select id="m_grade"><option>A</option><option>B</option><option>C</option></select></label>
+    <label><span data-i="finish">Өнгөлгөө</span><input id="m_finish" maxlength="40" data-ip="finishPh"></label>
+    <label><span data-i="fColor">Өнгөний нэр (монгол)</span><input id="m_color" maxlength="40"></label>
+    <label><span data-i="fColorEn">Өнгөний нэр (англи)</span><input id="m_color_en" maxlength="40"></label>
+    <label><span data-i="fHex">Дээжийн өнгө</span><input id="m_hex" type="color" value="#8a4b22" style="padding:4px"></label>
+    <label><span data-i="fThick">Зузаан (мм)</span><input id="m_thick" type="number" min="0" step="0.1" required></label>
+    <label><span data-i="fStock">Үлдэгдэл (дэц)</span><input id="m_stock" type="number" min="0" step="1" required></label>
+    <label><span data-i="fReorder">Захиалах түвшин (дэц)</span><input id="m_reorder" type="number" min="0" step="1"></label>
+    <label><span data-i="fPrice">Үнэ / дэц</span><input id="m_price" type="number" min="0" step="any" required></label>
+    <label><span data-i="fCost">Өртөг / дэц</span> <span class="sm" data-i="adminOnly">(зөвхөн админ)</span><input id="m_cost" type="number" min="0" step="any"></label>
+    <label><span data-i="cLoc">Байршил</span> <span class="sm" data-i="adminOnly">(зөвхөн админ)</span><input id="m_location" maxlength="40" data-ip="locPh"></label>
+    <label class="w2"><span data-i="fSupplier">Нийлүүлэгч</span> <span class="sm" data-i="adminOnly">(зөвхөн админ)</span><input id="m_supplier" maxlength="80"></label>
+    <label class="chk" style="align-self:end"><input id="m_visible" type="checkbox" checked> <span data-i="fVisible">Каталогт харуулах</span></label>
+    <label class="chk" style="align-self:end"><input id="m_sale" type="checkbox"> <span data-i="fSale">Хямдралтай гэж тэмдэглэх</span></label>
+    <label class="w3"><span data-i="fDesc">Харилцагчдад харагдах тайлбар (монгол)</span><textarea id="m_desc" maxlength="1200"></textarea></label>
+    <label class="w3"><span data-i="fDescEn">Тайлбар (англи, заавал биш)</span><textarea id="m_desc_en" maxlength="1200"></textarea></label>
+  </div>
+  <div id="eLog"></div>
+</div><div class="df"><button type="button" class="btn d" id="delBtn"></button><span><button type="button" class="btn" data-close data-i="cancel">Болих</button> <button class="btn p" id="saveBtn" data-i="save">Хадгалах</button></span></div></form></dialog>
+
+<dialog id="dStock" style="width:min(460px,94vw)"><form id="stForm"><div class="dh"><h2 id="stTitle"></h2><button type="button" class="x" data-close data-ia="close" aria-label="Хаах">×</button></div><div class="db fgrid" style="grid-template-columns:minmax(0,1fr)">
+  <p class="sm" id="stNow" style="margin:0"></p>
+  <label><span data-i="change">Өөрчлөлт</span><select id="st_mode"><option value="in" data-i="mIn">Ирсэн (+)</option><option value="out" data-i="mOut">Зарсан эсвэл ашигласан (−)</option><option value="set" data-i="mSet">Тооллогын залруулга (тоог тохируулах)</option></select></label>
+  <label><span data-i="sqft">Дэц (10×10 см)</span><input id="st_qty" type="number" min="0" step="1" required></label>
+  <label><span data-i="notes">Тэмдэглэл</span><input id="st_note" maxlength="80" data-ip="stNotePh"></label>
+</div><div class="df"><span></span><span><button type="button" class="btn" data-close data-i="cancel">Болих</button> <button class="btn p" data-i="apply">Хэрэгжүүлэх</button></span></div></form></dialog>
+
+<div class="mbar hide" id="mbar"><a id="mCall" class="hide"><span data-i="call">Залгах</span></a><a id="mFb" class="hide fbb" target="_blank" rel="noopener" data-i="fbShort">Facebook-ээр бичих</a></div>
+<dialog id="dLogin" style="width:min(420px,94vw)"><form id="loginForm"><div class="dh"><h2 data-i="adminLogin">Админ нэвтрэх</h2><button type="button" class="x" data-close data-ia="close" aria-label="Хаах">×</button></div><div class="db fgrid" style="grid-template-columns:minmax(0,1fr)">
+  <label><span data-i="email">Имэйл</span><input id="lg_email" type="email" required autocomplete="username"></label>
+  <label><span data-i="password">Нууц үг</span><input id="lg_pw" type="password" required autocomplete="current-password"></label>
+  <p class="sm" id="lgMsg" style="margin:0"></p>
+</div><div class="df"><span></span><button class="btn p" id="lgBtn" data-i="signInBtn">Нэвтрэх</button></div></form></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===== Supabase connection (public values only: URL + publishable key) ===== */
+window.SB_URL='https://xikprvzqlkhmhrxwdohi.supabase.co';
+window.SB_KEY='sb_publishable_JFeFtoDgHdGAd8cufAcnQw_VPc5adhK';
+window.PURL=p=>{p=String(p||'');return /^images\/[\w.-]+$/.test(p)?p:SB_URL+'/storage/v1/object/public/photos/'+p.split('/').map(encodeURIComponent).join('/')};
+(()=>{
+const sb=window.supabase&&window.supabase.createClient?window.supabase.createClient(SB_URL,SB_KEY):null;
+const cache={materials:new Map(),costs:new Map(),settings:new Map(),inquiries:new Map()};
+const subs={},loading={};
+const E=e=>({code:'unavailable',message:String(e&&e.message||e)});
+const emit=t=>(subs[t]||[]).forEach(f=>f());
+async function load(t){
+  if(t==='inquiries'){
+    const {data,error}=await sb.from('inquiries').select('*').order('created_at',{ascending:false}).limit(500);if(error)throw error;
+    cache.inquiries=new Map(data.map(r=>[r.id,{requests:[{id:r.id,t:Date.parse(r.created_at),mat:r.material_id,matName:r.material_name,qty:r.qty,name:r.name,contact:r.contact,msg:r.msg||''}],status:{[r.id]:r.status}}]));
+  }else{
+    const {data,error}=await sb.from(t).select('id,data');if(error)throw error;
+    cache[t]=new Map(data.map(r=>[r.id,r.data||{}]));
+  }
+  emit(t);
+}
+function sub(t,fn,onErr){(subs[t]=subs[t]||[]).push(fn);
+  if(!loading[t])loading[t]=load(t).catch(e=>{loading[t]=null;onErr&&onErr(E(e))});else if(cache[t].size)fn();
+  return()=>{subs[t]=(subs[t]||[]).filter(x=>x!==fn)}}
+const snapOf=t=>{const docs=[...cache[t]].map(([id,d])=>({id,exists:true,data:()=>d}));return{docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false,hasPendingWrites:false},docChanges:()=>[]}};
+function merge(a,b){for(const k in b){const v=b[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))merge(a[k],v);else a[k]=v}return a}
+function docRef(path){const [t,id]=path.split('/');return{id,path,
+  onSnapshot(next,onErr){return sub(t,()=>{const d=cache[t].get(id);next({id,exists:!!d,data:()=>d,metadata:{fromCache:false}})},onErr)},
+  async get(){await load(t);const d=cache[t].get(id);return{id,exists:!!d,data:()=>d}},
+  async set(data){const {error}=await sb.from(t).upsert({id,data});if(error)throw error;cache[t].set(id,data);emit(t)},
+  async update(patch){
+    if(t==='inquiries'){const st=patch.status&&Object.values(patch.status)[0];const {error}=await sb.from('inquiries').update({status:st}).eq('id',id);if(error)throw error;const c=cache.inquiries.get(id);if(c)c.status={[id]:st};emit(t);return}
+    const merged=merge(JSON.parse(JSON.stringify(cache[t].get(id)||{})),patch);
+    const {error}=await sb.from(t).upsert({id,data:merged});if(error)throw error;cache[t].set(id,merged);emit(t)},
+  async delete(){const {error}=await sb.from(t).delete().eq('id',id);if(error)throw error;cache[t].delete(id);emit(t)}}}
+const db={doc:docRef,
+  collection:t=>({path:t,doc:id=>docRef(t+'/'+(id||('m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)))),onSnapshot(next,onErr){return sub(t,()=>next(snapOf(t)),onErr)}}),
+  async addInquiry(r){const {error}=await sb.from('inquiries').insert({material_id:r.mat,material_name:r.matName,qty:r.qty,name:r.name,contact:r.contact,msg:r.msg||null,lang:r.lang});if(error)throw error}};
+let session=null;
+const ready=sb?sb.auth.getSession().then(r=>{session=r.data&&r.data.session||null}).catch(()=>{}):Promise.resolve();
+const user={canEdit:async()=>{await ready;return !!session},id:async()=>{await ready;return session?session.user.id:'guest'}};
+const assets={
+  async upload(file){const ext=((file.name||'').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+    if(file.size>20*1024*1024)throw{code:'too_large'};if(!/^image\//.test(file.type||''))throw{code:'unsupported_type'};
+    const path='m/'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+    const {error}=await sb.storage.from('photos').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'31536000'});
+    if(error)throw{code:/size|large/i.test(error.message)?'too_large':'upstream_error',message:error.message};return{id:path,url:PURL(path)}},
+  async delete(p){if(/^images\//.test(p))return{deleted:false};const {error}=await sb.storage.from('photos').remove([p]);if(error)throw error;return{deleted:true}}};
+setInterval(()=>{if(document.hidden)return;for(const t of ['materials','settings','inquiries'])if((subs[t]||[]).length)load(t).catch(()=>{})},60000);
+window.claude={use:async n=>{if(!sb)return null;await ready;return n==='db'?db:n==='user'?user:n==='assets'?(session?assets:null):null}};
+window.SB_AUTH={
+  async login(email,pw){const {error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error},
+  async logout(){await sb.auth.signOut()},
+  ready,get on(){return !!session},email:()=>session&&session.user.email,ok:!!sb};
+})();
+</script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- language ---------- */
+const DICT={
+mn:{catalog:'Каталог',mine:'Миний хүсэлтүүд',admin:'Удирдлага',search:'Материал хайх',searchPh:'Нэр, өнгө, өнгөлгөө…',tannage:'Идээлгээ',allTan:'Бүх идээлгээ',sort:'Эрэмбэлэх',sName:'Нэрээр',sPa:'Үнэ: багаас их',sPd:'Үнэ: ихээс бага',sT:'Зузаанаар',inOnly:'Зөвхөн нөөцтэй',loading:'Каталогийг ачаалж байна…',
+tabInv:'Бараа материал',tabReq:'Харилцагчийн хүсэлт',tabSet:'Дэлгүүрийн тохиргоо',aqPh:'Нэр, SKU, байршлаар хайх…',filter:'Шүүлтүүр',fAll:'Бүх бараа',fLow:'Цөөрсөн эсвэл дууссан',fHidden:'Каталогт харагдахгүй',copyCsv:'CSV хуулах',add:'+ Материал нэмэх',
+cMat:'Материал',cType:'Төрөл',cThick:'Зузаан',cStock:'Үлдэгдэл',cPrice:'Үнэ',cCost:'Өртөг',cLoc:'Байршил',cShop:'Каталог',invEmpty:'Одоогоор материал алга. “+ Материал нэмэх” дарж эхний арьсаа нэмнэ үү.',
+setName:'Дэлгүүрийн нэр',setCur:'Валютын тэмдэг',setTag:'Уриа (монгол)',setTagEn:'Уриа (англи, заавал биш)',setContact:'Харилцагчдад харагдах холбоо барих мэдээлэл',contactPh:'Утас, имэйл эсвэл шоурумын хаяг',saveSet:'Тохиргоо хадгалах',
+close:'Хаах',prev:'← Өмнөх',next:'Дараах →',requestThis:'Энэ материалыг захиалах хүсэлт',qty:'Тоо хэмжээ (дэц)',yourName:'Таны нэр',contact:'Утас эсвэл имэйл',notes:'Тэмдэглэл',notesPh:'Төсөл, зүсэлт, хүргэлт…',send:'Хүсэлт илгээх',
+photos:'Зургууд',coverNote:'(эхний зураг нүүр зураг болно)',noAssets:'Зураг оруулах эрх зөвхөн энэ хуудсыг засах эрхтэй хүмүүст байна.',fName:'Нэр (монгол)',fNameEn:'Нэр (англи, заавал биш)',namePh:'ж.нь: Ургамлын идээлгээтэй мөрний арьс',grade:'Зэрэг',finish:'Өнгөлгөө',finishPh:'Анилин, лаавтай, товойлгосон…',fColor:'Өнгөний нэр (монгол)',fColorEn:'Өнгөний нэр (англи)',fHex:'Дээжийн өнгө',fThick:'Зузаан (мм)',fStock:'Үлдэгдэл (дэц)',fReorder:'Захиалах түвшин (дэц)',fPrice:'Үнэ / дэц',fCost:'Өртөг / дэц',adminOnly:'(зөвхөн админ)',locPh:'Тавиур B2',fSupplier:'Нийлүүлэгч',fVisible:'Каталогт харуулах',fDesc:'Харилцагчдад харагдах тайлбар (монгол)',fDescEn:'Тайлбар (англи, заавал биш)',cancel:'Болих',save:'Хадгалах',
+change:'Өөрчлөлт',mIn:'Ирсэн (+)',mOut:'Зарсан эсвэл ашигласан (−)',mSet:'Тооллогын залруулга (тоог тохируулах)',sqft:'Дэц (10×10 см)',stNotePh:'Нэхэмжлэх №, захиалга, зүсэлт…',apply:'Хэрэгжүүлэх',
+perSq:'/ дэц',sq:'дэц',mm:'мм',oz:'унц',lvl_in:'Нөөцтэй',lvl_low:'Цөөрсөн',lvl_out:'Дууссан',allLeather:'Бүх арьс',noMatch:'Шүүлтүүрт тохирох арьс олдсонгүй.',emptyCat:'Каталог одоогоор хоосон байна — удахгүй дахин үзнэ үү.',cantReach:'Каталогтой холбогдож чадахгүй байна. Холболт сэргэмэгц харагдана.',signIn:'Каталогтой холбогдож чадсангүй. Хуудсаа дахин ачаална уу.',loadFail:'Каталогийг ачаалж чадсангүй.',
+dSku:'SKU',dColor:'Өнгө',contactUs:'Эсвэл бидэнтэй холбогдоно уу: ',tSignIn:'Хүсэлт илгээхийн тулд нэвтэрнэ үү.',tSent:'Хүсэлт илгээгдлээ — дэлгүүр тантай холбогдоно.',tNoAccess:'Таны эрхээр хүсэлт илгээх боломжгүй. Дэлгүүрээс Contributor эрх хүснэ үү.',tSendFail:'Илгээж чадсангүй — дахин оролдоно уу.',noReqs:'Одоогоор хүсэлт алга.',
+kMat:'Материал',kSq:'Нийт үлдэгдэл, дэц',kCost:'Өртгөөр үнэлэх нөөц',kRetail:'Борлуулах үнээр',kLow:'Цөөрсөн эсвэл дууссан',reorderAt:'захиалах түвшин',hidden:'Нуусан',shown:'Харагдана',bStock:'± Үлдэгдэл',bEdit:'Засах',sample:'жишээ',sampleNote:'“жишээ” гэж тэмдэглэсэн барааг платформ хэрхэн ажилладгийг харуулахаар оруулсан — бодит нөөцөөрөө засах эсвэл устгана уу.',
+noInq:'Одоогоор харилцагчийн хүсэлт алга. Харилцагч каталогоос материал захиалахад энд харагдана.',status:'Төлөв',st_New:'Шинэ',st_Quoted:'Үнийн санал өгсөн',st_Fulfilled:'Биелсэн',st_Declined:'Татгалзсан',tStatus:'Төлөв шинэчлэгдлээ',tStatusFail:'Төлөв шинэчилж чадсангүй',
+addTitle:'Материал нэмэх',editTitle:'Засах: ',del:'Материал устгах',delArm:'Бүр мөсөн устгахын тулд дахин дарна уу',history:'Үлдэгдлийн түүх',addPhotos:'+ Зураг нэмэх',rmPhoto:'Зураг хасах',makeCover:'Нүүр зураг болгох',cover:'нүүр',uploading:n=>n+' зураг оруулж байна…',tooLarge:f=>f+' 20 MB-аас их байна',badType:f=>f+': JPG, PNG, WebP эсвэл GIF ашиглана уу',upFail:f=>f+' оруулж чадсангүй',
+opening:'Эхний үлдэгдэл',edited:'Тоо засварласан',tSaved:n=>n+' хадгалагдлаа',tFull:'Санах ой дүүрсэн — ашиглагдахгүй барааг эхлээд устгана уу.',tSaveFail:'Хадгалж чадсангүй — засах эрхээ шалгана уу.',tDeleted:'Материал устгагдлаа',tDelFail:'Устгаж чадсангүй',
+nowStock:(a,b)=>'Одоо '+a+' дэц · захиалах түвшин '+b+' дэц',adjTitle:'Үлдэгдэл засах',nIn:'Ирсэн',nOut:'Зарсан / ашигласан',nSet:'Тооллогын залруулга',tStockFail:'Үлдэгдэл шинэчилж чадсангүй',tCopied:'Бараа материалыг хууллаа — хүснэгтэд буулгана уу',tNoClip:'Энд хуулах боломжгүй',tSetSaved:'Тохиргоо хадгалагдлаа',tSetFail:'Тохиргоо хадгалж чадсангүй',
+footPrice:'Үнэ нь нэг дэц (10×10 см) тутамд.',wholesale:'Арьсны бөөний төв',heroT:'Гутал, цүнх, түрийвчний арьс — бөөний үнээр',heroL:'Хүссэн хээ, өнгө, зузаанаа сонгоод дэцээр нь аваарай. Зурагт ороогүй маш их загвар дэлгүүрт бий.',ctaShop:'Каталог үзэх',ctaContact:'Холбогдох',stMin:'дэцийн үнэ эхэлнэ',stCount:'төрлийн арьс',stUnit:'см = 1 дэц',howT:'Захиалах нь амархан',s1T:'Сонгох',s1P:'Каталогоос арьсаа сонгоод үнэ, зузаан, үлдэгдлийг нь хараарай.',s2T:'Хүсэлт илгээх',s2P:'Хэдэн дэц хэрэгтэйгээ бичээд хүсэлт илгээх, эсвэл Facebook-ээр шууд бичээрэй.',s3T:'Ирж авах',s3P:'Дэлгүүрт ирж өөрийн нүдээр үзээд аваарай — БЗД, Офицеруудын ордон.',ctaSale:'Хямдралтай арьс үзэх',catT:'Арьсны каталог',sale:'Хямдрал',moreBtn:'Дэлгэрэнгүй →',items:'бараа',saleTicket:'Хямдралын тасаг',fSale:'Хямдралтай гэж тэмдэглэх',adminLogin:'Админ нэвтрэх',password:'Нууц үг',signInBtn:'Нэвтрэх',logout:'Гарах',loginFail:'Имэйл эсвэл нууц үг буруу байна.',call:'Залгах',fbShort:'Facebook-ээр бичих',pr1:'Хямд үнийн бодлого',contactDirect:'Бидэнтэй шууд холбогдоорой',fbSub:'Facebook хуудас руу орж зурвас бичээрэй',setFb:'Facebook хуудасны холбоос',openMap:'Газрын зураг дээр харах →',setCoord:'Байршлын координат (өргөрөг, уртраг)',pr2:'Маш өргөн сонголт',pr3:'Хамгийн доод үнэ',visit:'Дэлгүүрт ирж үзээрэй!',addr:'Хаяг',phone:'Утас',email:'Имэйл',moreModels:'Зурагт ороогүй маш их загвар байгаа ♥ Ирж өөрийн нүдээр сонгоорой!',setPromo:'Сурталчилгааны гарчиг (монгол)',setPromoEn:'Сурталчилгааны гарчиг (англи)',setPromoPrice:'Онцлох үнэ',unitHint:'1 дэц = 10×10 см. 1 м² = 100 дэц.',csv:['Нэр','Нэр (англи)','SKU','Төрөл','Идээлгээ','Зэрэг','Өнгөлгөө','Өнгө','Зузаан мм','Үлдэгдэл дэц','Захиалах түвшин','Үнэ','Өртөг','Байршил','Нийлүүлэгч','Каталогт'],yes:'тийм',no:'үгүй',langBtn:'EN',langAria:'Switch to English',
+types:{Cowhide:'Үхрийн арьс',Lambskin:'Хурганы арьс',Goatskin:'Ямааны арьс',Pigskin:'Гахайн арьс',Suede:'Замш',Nubuck:'Нубук',Exotic:'Экзотик',Other:'Бусад'},
+tans:{Vegetable:'Ургамлын',Chrome:'Хромын',Combination:'Хосолмол','Oil pull-up':'Тосон (pull-up)',Other:'Бусад'}},
+en:{catalog:'Catalog',mine:'My requests',admin:'Admin',search:'Search materials',searchPh:'Name, colour, finish…',tannage:'Tannage',allTan:'All tannages',sort:'Sort',sName:'Name',sPa:'Price: low to high',sPd:'Price: high to low',sT:'Thickness',inOnly:'In stock only',loading:'Loading the swatch book…',
+tabInv:'Inventory',tabReq:'Customer requests',tabSet:'Shop settings',aqPh:'Search name, SKU, location…',filter:'Filter',fAll:'All items',fLow:'Low or out of stock',fHidden:'Hidden from shop',copyCsv:'Copy as CSV',add:'+ Add material',
+cMat:'Material',cType:'Type',cThick:'Thick',cStock:'Stock',cPrice:'Price',cCost:'Cost',cLoc:'Location',cShop:'Shop',invEmpty:'No materials yet. Add your first hide with “+ Add material”.',
+setName:'Shop name',setCur:'Currency symbol',setTag:'Tagline (Mongolian)',setTagEn:'Tagline (English, optional)',setContact:'Contact line shown to customers',contactPh:'Phone, email or showroom address',saveSet:'Save settings',
+close:'Close',prev:'← Prev',next:'Next →',requestThis:'Request this material',qty:'Quantity (dm²)',yourName:'Your name',contact:'Phone or email',notes:'Notes',notesPh:'Project, cutting needs, delivery…',send:'Send request',
+photos:'Photos',coverNote:'(first photo is the cover)',noAssets:'Photo upload is available to people who can edit this page.',fName:'Name (Mongolian)',fNameEn:'Name (English, optional)',namePh:'e.g. Veg-tan shoulder',grade:'Grade',finish:'Finish',finishPh:'Aniline, waxed, embossed…',fColor:'Colour name (Mongolian)',fColorEn:'Colour name (English)',fHex:'Swatch colour',fThick:'Thickness (mm)',fStock:'In stock (dm²)',fReorder:'Reorder at (dm²)',fPrice:'Price / dm²',fCost:'Cost / dm²',adminOnly:'(admin only)',locPh:'Rack B2',fSupplier:'Supplier',fVisible:'Show in catalog',fDesc:'Description shown to customers (Mongolian)',fDescEn:'Description (English, optional)',cancel:'Cancel',save:'Save',
+change:'Change',mIn:'Received (+)',mOut:'Sold or used (−)',mSet:'Count correction (set to)',sqft:'Square decimetres (dm²)',stNotePh:'Invoice #, order, cut for…',apply:'Apply',
+perSq:'/ dm²',sq:'dm²',mm:'mm',oz:'oz',lvl_in:'In stock',lvl_low:'Low stock',lvl_out:'Out of stock',allLeather:'All leathers',noMatch:'No leathers match these filters.',emptyCat:'The catalog is empty for now — check back soon.',cantReach:'The catalog can’t be reached yet. It will appear as soon as the connection returns.',signIn:'Could not connect to the catalog. Please reload the page.',loadFail:'The catalog couldn’t be loaded.',
+dSku:'SKU',dColor:'Colour',contactUs:'Or contact us: ',tSignIn:'Sign in to send a request.',tSent:'Request sent — the shop will be in touch.',tNoAccess:'Your access level can’t send requests. Ask the shop for Contributor access.',tSendFail:'Couldn’t send — please try again.',noReqs:'No requests yet.',
+kMat:'Materials',kSq:'dm² on hand',kCost:'Stock value at cost',kRetail:'Retail value',kLow:'Low or out of stock',reorderAt:'reorder at',hidden:'Hidden',shown:'Shown',bStock:'± Stock',bEdit:'Edit',sample:'sample',sampleNote:'Items marked “sample” were loaded to show how the platform works — edit them into your real stock or delete them.',
+noInq:'No customer requests yet. They appear here when a customer requests a material from the catalog.',status:'Status',st_New:'New',st_Quoted:'Quoted',st_Fulfilled:'Fulfilled',st_Declined:'Declined',tStatus:'Status updated',tStatusFail:'Couldn’t update status',
+addTitle:'Add material',editTitle:'Edit ',del:'Delete material',delArm:'Click again to delete permanently',history:'Stock history',addPhotos:'+ Add photos',rmPhoto:'Remove photo',makeCover:'Make cover',cover:'cover',uploading:n=>'Uploading '+n+' photo'+(n>1?'s':'')+'…',tooLarge:f=>f+' is over 20 MB',badType:f=>f+': use JPG, PNG, WebP or GIF',upFail:f=>'Upload failed for '+f,
+opening:'Opening stock',edited:'Edited count',tSaved:n=>'Saved '+n,tFull:'Storage is full — delete unused items first.',tSaveFail:'Couldn’t save — check your edit access.',tDeleted:'Material deleted',tDelFail:'Couldn’t delete',
+nowStock:(a,b)=>'Currently '+a+' dm² · reorder at '+b+' dm²',adjTitle:'Adjust stock',nIn:'Received',nOut:'Sold / used',nSet:'Count correction',tStockFail:'Couldn’t update stock',tCopied:'Inventory copied — paste into a spreadsheet',tNoClip:'Clipboard not available here',tSetSaved:'Settings saved',tSetFail:'Couldn’t save settings',
+footPrice:'Prices per dm² (дэц, 10×10 cm).',wholesale:'Leather wholesale centre',heroT:'Leather for shoes, bags and wallets — at wholesale prices',heroL:'Pick the pattern, colour and thickness you want and buy by the dm². Many more designs in store than in the photos.',ctaShop:'Browse catalog',ctaContact:'Contact us',stMin:'per dm², starting at',stCount:'kinds of leather',stUnit:'cm = 1 dm²',howT:'Ordering is easy',s1T:'Choose',s1P:'Pick a leather in the catalog and check its price, thickness and stock.',s2T:'Send a request',s2P:'Tell us how many dm² you need, or message us directly on Facebook.',s3T:'Pick it up',s3P:'Come to the shop and see it with your own eyes — Officers’ Palace, Bayanzürkh.',ctaSale:'See discounted leather',catT:'Leather catalog',sale:'Sale',moreBtn:'Details →',items:'items',saleTicket:'Discount section',fSale:'Mark as on sale',adminLogin:'Admin login',password:'Password',signInBtn:'Sign in',logout:'Log out',loginFail:'Wrong email or password.',call:'Call us',fbShort:'Message on Facebook',pr1:'Low-price policy',contactDirect:'Contact us directly',fbSub:'Message us on our Facebook page',setFb:'Facebook page link',openMap:'Open in Google Maps →',setCoord:'Location coordinates (latitude, longitude)',pr2:'Huge selection',pr3:'Lowest prices',visit:'Come and see us!',addr:'Address',phone:'Phone',email:'Email',moreModels:'Many more designs in store than in the photos ♥ Come and pick with your own eyes!',setPromo:'Promo headline (Mongolian)',setPromoEn:'Promo headline (English)',setPromoPrice:'Highlight price',unitHint:'1 dm² (дэц) = 10×10 cm. 1 m² = 100 dm².',csv:['Name','Name (English)','SKU','Type','Tannage','Grade','Finish','Colour','Thickness mm','Stock dm²','Reorder dm²','Price','Cost','Location','Supplier','In catalog'],yes:'yes',no:'no',langBtn:'МН',langAria:'Монгол хэл рүү шилжих',
+types:{},tans:{}}};
+let L='mn';try{const v=localStorage.getItem('lsr-lang');if(v==='en'||v==='mn')L=v}catch{}
+const t=k=>{const v=DICT[L][k];return v===undefined?DICT.mn[k]:v};
+const tType=v=>t('types')[v]||v,tTan=v=>t('tans')[v]||v,tSt=v=>t('st_'+v)||v;
+const nm=m=>L==='en'&&m.name_en?m.name_en:m.name,ds=m=>L==='en'&&m.desc_en?m.desc_en:m.desc,cl=m=>L==='en'&&m.color_en?m.color_en:m.color;
+const loc=()=>L==='mn'?'mn-MN':'en-GB';
+
+const TYPES=['Cowhide','Lambskin','Goatskin','Pigskin','Suede','Nubuck','Exotic','Other'];
+const TANS=['Vegetable','Chrome','Combination','Oil pull-up','Other'];
+const STAT=['New','Quoted','Fulfilled','Declined'];
+const S={mats:[],costs:{},inq:[],mine:null,set:{name:'Лидер Центр',currency:'₮',tagline:'',tagline_en:'',contact:''},loaded:false,type:'',tab:'inv',msg:'loading'};
+let db=null,user=null,assets=null,isAdmin=false,uid=null;
+let edit=null,stockId=null,detailId=null;
+
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const fmt=n=>num(n).toLocaleString(loc(),{maximumFractionDigits:2});
+const money=n=>fmt(n)+esc(S.set.currency||'');
+const oz=mm=>(num(mm)/0.4).toFixed(1);
+const lvl=m=>num(m.stock)<=0?'out':num(m.stock)<=num(m.reorder)?'low':'in';
+const hideSvg=hex=>{const c=/^#[0-9a-f]{6}$/i.test(hex||'')?hex:'#8a4b22';return `<svg viewBox="0 0 200 150" aria-hidden="true"><use href="#hide" fill="${c}"/><use href="#hide" fill="url(#grain)"/><use href="#hide" fill="url(#sheen)"/><use href="#hide" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" stroke-dasharray="5 4" transform="translate(12 9) scale(.88)"/></svg>`};
+const pic=m=>m.photos&&m.photos.length?`<img src="${esc(PURL(m.photos[0]))}" alt="" loading="lazy">`:hideSvg(m.hex);
+const toast=x=>{const e=$('#toast');e.textContent=x;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2800)};
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.classList.add('broken')},true);
+
+function fillOptions(){
+  const keep=(id,html)=>{const s=$(id),v=s.value;s.innerHTML=html;if(v!=='')s.value=v};
+  keep('#fTan',`<option value="">${esc(t('allTan'))}</option>`+TANS.map(x=>`<option value="${x}">${esc(tTan(x))}</option>`).join(''));
+  keep('#m_type',TYPES.map(x=>`<option value="${x}">${esc(tType(x))}</option>`).join(''));
+  keep('#m_tannage',TANS.map(x=>`<option value="${x}">${esc(tTan(x))}</option>`).join(''));
+}
+function applyLang(){
+  document.documentElement.lang=L;
+  $$('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+  $$('[data-ip]').forEach(e=>e.placeholder=t(e.dataset.ip));
+  $$('[data-ia]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.ia)));
+  $('#langBtn').textContent=t('langBtn');$('#langBtn').setAttribute('aria-label',t('langAria'));
+  fillOptions();render();
+}
+$('#langBtn').addEventListener('click',()=>{L=L==='mn'?'en':'mn';try{localStorage.setItem('lsr-lang',L)}catch{}applyLang()});
+
+/* ---------- shop ---------- */
+function renderChips(){
+  const used=TYPES.filter(x=>S.mats.some(m=>m.visible!==false&&m.type===x));
+  $('#chips').innerHTML=['',...used].map(x=>`<button class="chip${S.type===x?' on':''}" data-type="${esc(x)}">${x?esc(tType(x)):esc(t('allLeather'))}</button>`).join('');
+}
+function shopList(){
+  const q=$('#q').value.trim().toLowerCase(),tan=$('#fTan').value,st=$('#fStock').checked,so=$('#fSort').value;
+  let l=S.mats.filter(m=>m.visible!==false);
+  if(S.type)l=l.filter(m=>m.type===S.type);
+  if(tan)l=l.filter(m=>m.tannage===tan);
+  if(st)l=l.filter(m=>num(m.stock)>0);
+  if(q)l=l.filter(m=>[m.name,m.name_en,m.color,m.color_en,m.finish,tType(m.type),m.type,tTan(m.tannage),m.desc,m.desc_en,m.sku].join(' ').toLowerCase().includes(q));
+  const f={name:(a,b)=>String(nm(a)).localeCompare(nm(b),loc()),pa:(a,b)=>num(a.price)-num(b.price),pd:(a,b)=>num(b.price)-num(a.price),t:(a,b)=>num(a.thick)-num(b.thick)}[so];
+  return l.sort(f);
+}
+function renderShop(){
+  renderChips();
+  const l=shopList();
+  const g=$('#grid');
+  g.innerHTML=l.map((m,k)=>{const v=lvl(m);return `<button class="card" data-id="${esc(m.id)}" style="--i:${k}"><div class="ph">${pic(m)}${m.sale?`<span class="ribbon">${t('sale')}</span>`:''}<span class="ptag">${money(m.price)}<small> ${t('perSq')}</small></span></div><div class="body"><h3>${esc(nm(m))}</h3><div class="meta">${esc(tType(m.type))} · ${fmt(m.thick)} ${t('mm')}${m.finish?' · '+esc(m.finish):''}</div><div class="row"><span class="pill ${v}">${t('lvl_'+v)}</span><span class="more">${t('moreBtn')}</span></div></div></button>`}).join('');
+  if(S.loaded&&!S.animated&&l.length){S.animated=true;g.classList.add('anim');setTimeout(()=>g.classList.remove('anim'),1600)}
+  $('#cCount').textContent=l.length?l.length+' '+t('items'):'';
+  const msg=$('#shopMsg');
+  if(!S.loaded&&!S.mats.length){msg.textContent=t(S.msg);msg.classList.remove('hide')}
+  else if(!l.length){msg.textContent=S.mats.length?t('noMatch'):t('emptyCat');msg.classList.remove('hide')}
+  else msg.classList.add('hide');
+}
+function openDetail(id){
+  const m=S.mats.find(x=>x.id===id);if(!m)return;detailId=id;
+  $('#dTitle').textContent=nm(m);
+  const ph=m.photos&&m.photos.length?m.photos.map(p=>`<div><img src="${esc(PURL(p))}" alt=""></div>`).join(''):`<div>${hideSvg(m.hex)}</div>`;
+  $('#gal').innerHTML=ph;$('#galNav').classList.toggle('hide',!(m.photos&&m.photos.length>1));
+  const v=lvl(m),d=ds(m),c=cl(m);
+  $('#dInfo').innerHTML=`<div class="row" style="margin:0"><span class="price" style="font-size:26px">${money(m.price)} <small>${t('perSq')}</small></span><span class="pill ${v}">${t('lvl_'+v)}${v!=='out'?' · '+fmt(m.stock)+' '+t('sq'):''}</span></div>
+  <p class="sm" style="margin:4px 0 0">${t('unitHint')}</p>
+  ${d?`<p style="margin:12px 0 0">${esc(d)}</p>`:''}
+  <dl><dt>${t('cType')}</dt><dd>${esc(tType(m.type))}</dd><dt>${t('tannage')}</dt><dd>${esc(tTan(m.tannage))}</dd><dt>${t('cThick')}</dt><dd>${fmt(m.thick)} ${t('mm')}${L==='en'?' · '+oz(m.thick)+' oz':''}</dd>${m.finish?`<dt>${t('finish')}</dt><dd>${esc(m.finish)}</dd>`:''}${c?`<dt>${t('dColor')}</dt><dd>${esc(c)}</dd>`:''}<dt>${t('grade')}</dt><dd>${esc(m.grade||'A')}</dd>${m.sku?`<dt>SKU</dt><dd>${esc(m.sku)}</dd>`:''}</dl>`;
+  $('#reqForm').reset();
+  $('#reqHint').textContent=S.set.contact?t('contactUs')+S.set.contact:'';
+  $('#dDetail').showModal();$('#gal').scrollLeft=0;
+}
+const galStep=d=>{const g=$('#gal');g.scrollTo({left:g.scrollLeft+d*g.clientWidth,behavior:'smooth'})};
+$('#gPrev').onclick=()=>galStep(-1);$('#gNext').onclick=()=>galStep(1);
+$('#gal').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')galStep(-1);if(e.key==='ArrowRight')galStep(1)});
+
+$('#reqForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const m=S.mats.find(x=>x.id===detailId);if(!m)return;
+  if(!db){toast(t('tSendFail'));return}
+  const r={id:rid(),t:Date.now(),mat:m.id,matName:m.name,qty:num($('#r_qty').value),name:$('#r_name').value.trim(),contact:$('#r_contact').value.trim(),msg:$('#r_msg').value.trim(),lang:L};
+  const btn=e.submitter;btn.disabled=true;
+  try{
+    await db.addInquiry(r);
+    $('#dDetail').close();toast(t('tSent'));
+  }catch(err){toast(err&&err.code==='invalid_argument'?t('tNoAccess'):t('tSendFail'))}
+  btn.disabled=false;
+});
+const matLabel=r=>{const m=S.mats.find(x=>x.id===r.mat);return m?nm(m):r.matName};
+function renderMine(){
+  const rs=(S.mine&&S.mine.requests||[]).slice().reverse(),st=S.mine&&S.mine.status||{};
+  $('#navMine').classList.toggle('hide',!rs.length);
+  $('#mineList').innerHTML=rs.length?rs.map(r=>{const s=st[r.id]||'New';return `<div class="req"><div><b>${esc(matLabel(r))}</b> · ${fmt(r.qty)} ${t('sq')}<p class="sm">${new Date(r.t).toLocaleString(loc())}</p>${r.msg?`<p>${esc(r.msg)}</p>`:''}</div><div><span class="pill ${s==='Declined'?'out':s==='Fulfilled'?'in':'low'}">${esc(tSt(s))}</span></div></div>`}).join(''):`<p class="sm">${t('noReqs')}</p>`;
+}
+
+/* ---------- admin ---------- */
+function renderKpis(){
+  const l=S.mats;let sq=0,cv=0,rv=0,low=0;
+  for(const m of l){const s=num(m.stock);sq+=s;cv+=s*num((S.costs[m.id]||{}).cost);rv+=s*num(m.price);if(lvl(m)!=='in')low++}
+  $('#kpis').innerHTML=[[l.length,'kMat'],[fmt(sq),'kSq'],[money(cv),'kCost'],[money(rv),'kRetail'],[low,'kLow']].map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${t(s)}</span></div>`).join('');
+}
+function adminList(){
+  const q=$('#aq').value.trim().toLowerCase(),f=$('#aFilter').value;
+  let l=S.mats.slice();
+  if(f==='low')l=l.filter(m=>lvl(m)!=='in');
+  if(f==='hidden')l=l.filter(m=>m.visible===false);
+  if(q)l=l.filter(m=>{const c=S.costs[m.id]||{};return [m.name,m.name_en,m.sku,m.color,m.color_en,tType(m.type),c.location,c.supplier].join(' ').toLowerCase().includes(q)});
+  return l.sort((a,b)=>String(nm(a)).localeCompare(nm(b),loc()));
+}
+function renderInv(){
+  renderKpis();
+  const l=adminList();
+  $('#invTable tbody').innerHTML=l.map(m=>{const c=S.costs[m.id]||{},v=lvl(m),max=Math.max(num(m.reorder)*3,num(m.stock),1),co=cl(m);
+  return `<tr><td><div class="th">${pic(m)}</div></td><td><b>${esc(nm(m))}</b>${m.sample?`<span class="badge">${t('sample')}</span>`:''}<div class="sm">${esc(m.sku||'—')}${co?' · '+esc(co):''}</div></td><td>${esc(tType(m.type))}<div class="sm">${esc(tTan(m.tannage))}</div></td><td class="n">${fmt(m.thick)} ${t('mm')}</td><td class="n"><b class="${v}">${fmt(m.stock)}</b> ${t('sq')}<div class="bar"><i class="${v==='low'?'l':v==='out'?'o':''}" style="width:${Math.min(100,num(m.stock)/max*100)}%"></i></div><div class="sm">${t('reorderAt')} ${fmt(m.reorder)}</div></td><td class="n">${money(m.price)}</td><td class="n">${c.cost!=null&&c.cost!==''?money(c.cost):'—'}</td><td>${esc(c.location||'—')}</td><td>${m.visible===false?`<span class="sm">${t('hidden')}</span>`:t('shown')}</td><td style="white-space:nowrap"><button class="btn s" data-stock="${esc(m.id)}">${t('bStock')}</button> <button class="btn s" data-edit="${esc(m.id)}">${t('bEdit')}</button></td></tr>`}).join('');
+  $('#invEmpty').classList.toggle('hide',!!S.mats.length||!S.loaded);
+  $('#sampleNote').textContent=S.mats.some(m=>m.sample)?t('sampleNote'):'';
+}
+function allReqs(){return S.inq.flatMap(d=>(d.requests||[]).map(r=>({...r,uid:d.id,status:(d.status||{})[r.id]||'New'}))).sort((a,b)=>b.t-a.t)}
+function renderReqs(){
+  const rs=allReqs(),n=rs.filter(r=>r.status==='New').length;
+  const c=$('#newCount');c.textContent=n;c.classList.toggle('hide',!n);
+  $('#reqList').innerHTML=rs.length?rs.map(r=>`<div class="req"><div><b>${esc(matLabel(r))}</b> · ${fmt(r.qty)} ${t('sq')}<div class="sm">${esc(r.name)} · ${esc(r.contact)} · ${new Date(r.t).toLocaleString(loc())}</div>${r.msg?`<p>${esc(r.msg)}</p>`:''}</div><label>${t('status')}<select data-req="${esc(r.uid)}|${esc(r.id)}">${STAT.map(s=>`<option value="${s}"${s===r.status?' selected':''}>${esc(tSt(s))}</option>`).join('')}</select></label></div>`).join(''):`<div class="empty">${t('noInq')}</div>`;
+}
+$('#reqList').addEventListener('change',async e=>{
+  const s=e.target.closest('select[data-req]');if(!s)return;
+  const [u,id]=s.dataset.req.split('|');
+  try{await db.doc('inquiries/'+u).update({status:{[id]:s.value}});toast(t('tStatus'))}catch{toast(t('tStatusFail'))}
+});
+
+/* edit dialog */
+const FIELDS=['name','name_en','sku','type','tannage','grade','finish','color','color_en','hex','thick','stock','reorder','price','desc','desc_en','cost','location','supplier'];
+function fillPhotos(){
+  $('#ePhotos').innerHTML=edit.photos.map((p,i)=>`<div class="pt"><img src="${esc(PURL(p))}" alt="">${i===0?`<span class="cv">${t('cover')}</span>`:''}<button type="button" data-rm="${i}" aria-label="${t('rmPhoto')}">×</button>${i>0?`<button type="button" data-cover="${i}" aria-label="${t('makeCover')}" style="right:34px">★</button>`:''}</div>`).join('')+(assets?`<label class="up" tabindex="0">${t('addPhotos')}<input type="file" id="fileIn" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden></label>`:'');
+  $('#noAssets').classList.toggle('hide',!!assets);
+}
+function openEdit(id){
+  const m=id?S.mats.find(x=>x.id===id):null,c=id?(S.costs[id]||{}):{};
+  edit={id:id||db.collection('materials').doc().id,isNew:!m,photos:m&&m.photos?[...m.photos]:[],orig:m&&m.photos?[...m.photos]:[],added:[],log:m&&m.log||[],stock0:m?num(m.stock):0};
+  $('#eTitle').textContent=m?t('editTitle')+nm(m):t('addTitle');
+  const v={type:'Cowhide',tannage:'Vegetable',grade:'A',hex:'#8a4b22',...(m||{}),cost:c.cost??'',location:c.location||'',supplier:c.supplier||''};
+  for(const k of FIELDS)$('#m_'+k).value=v[k]??'';
+  if(!$('#m_hex').value)$('#m_hex').value='#8a4b22';
+  $('#m_visible').checked=!m||m.visible!==false;$('#m_sale').checked=!!(m&&m.sale);
+  const b=$('#delBtn');b.classList.toggle('hide',!m);b.textContent=t('del');b.dataset.arm='';
+  $('#eLog').innerHTML=edit.log.length?`<h3 style="font-size:16px;margin:20px 0 6px">${t('history')}</h3><div class="scroll"><table><tbody>${edit.log.slice().reverse().slice(0,12).map(g=>`<tr><td class="sm" style="white-space:nowrap">${new Date(g.t).toLocaleDateString(loc())}</td><td class="n"><b>${g.delta>0?'+':''}${fmt(g.delta)}</b> ${t('sq')}</td><td>${esc(g.note||'')}</td></tr>`).join('')}</tbody></table></div>`:'';
+  fillPhotos();$('#dEdit').showModal();
+}
+$('#ePhotos').addEventListener('click',e=>{
+  const r=e.target.closest('[data-rm]'),c=e.target.closest('[data-cover]');
+  if(r){edit.photos.splice(+r.dataset.rm,1);fillPhotos()}
+  if(c){const i=+c.dataset.cover;edit.photos.unshift(edit.photos.splice(i,1)[0]);fillPhotos()}
+});
+$('#ePhotos').addEventListener('keydown',e=>{if(e.target.classList.contains('up')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();$('#fileIn').click()}});
+$('#ePhotos').addEventListener('change',async e=>{
+  if(e.target.id!=='fileIn'||!assets)return;
+  const files=[...e.target.files];if(!files.length)return;
+  toast(t('uploading')(files.length));
+  for(const f of files){
+    try{const r=await assets.upload(f);edit.photos.push(r.id);edit.added.push(r.id);fillPhotos()}
+    catch(err){toast(err&&err.code==='too_large'?t('tooLarge')(f.name):err&&err.code==='unsupported_type'?t('badType')(f.name):t('upFail')(f.name))}
+  }
+});
+async function discardEdit(){const ed=edit;edit=null;if(ed&&assets&&!ed.saved)for(const id of ed.added)try{await assets.delete(id)}catch{}}
+$('#dEdit').addEventListener('close',()=>{if(edit&&!edit.saved)discardEdit()});
+$('#mForm').addEventListener('submit',async e=>{
+  e.preventDefault();const g=k=>$('#m_'+k).value;
+  const stock=num(g('stock')),log=[...edit.log];
+  if(edit.isNew)log.push({t:Date.now(),delta:stock,note:t('opening')});
+  else if(stock!==edit.stock0)log.push({t:Date.now(),delta:+(stock-edit.stock0).toFixed(2),note:t('edited')});
+  const pub={name:g('name').trim(),name_en:g('name_en').trim(),sku:g('sku').trim(),type:g('type'),tannage:g('tannage'),grade:g('grade'),finish:g('finish').trim(),color:g('color').trim(),color_en:g('color_en').trim(),hex:g('hex'),thick:num(g('thick')),stock,reorder:num(g('reorder')),price:num(g('price')),desc:g('desc').trim(),desc_en:g('desc_en').trim(),photos:edit.photos,visible:$('#m_visible').checked,sale:$('#m_sale').checked,log:log.slice(-40),updatedAt:Date.now(),sample:false};
+  const priv={cost:g('cost')===''?null:num(g('cost')),location:g('location').trim(),supplier:g('supplier').trim()};
+  $('#saveBtn').disabled=true;
+  try{
+    await db.doc('materials/'+edit.id).set(pub);await db.doc('costs/'+edit.id).set(priv);
+    edit.saved=true;const gone=edit.orig.filter(p=>!edit.photos.includes(p));
+    $('#dEdit').close();toast(t('tSaved')(L==='en'&&pub.name_en?pub.name_en:pub.name));
+    if(assets)for(const p of gone)try{await assets.delete(p)}catch{}
+  }catch(err){toast(err&&err.code==='quota_exceeded'?t('tFull'):t('tSaveFail'))}
+  $('#saveBtn').disabled=false;
+});
+$('#delBtn').addEventListener('click',async()=>{
+  const b=$('#delBtn');
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent=t('delArm');return}
+  const id=edit.id,ph=[...edit.orig,...edit.added];
+  try{await db.doc('materials/'+id).delete();await db.doc('costs/'+id).delete();edit.saved=true;$('#dEdit').close();toast(t('tDeleted'));if(assets)for(const p of ph)try{await assets.delete(p)}catch{}}
+  catch{toast(t('tDelFail'))}
+});
+
+/* stock dialog */
+function openStock(id){const m=S.mats.find(x=>x.id===id);if(!m)return;stockId=id;$('#stTitle').textContent=t('adjTitle')+' — '+nm(m);$('#stNow').textContent=t('nowStock')(fmt(m.stock),fmt(m.reorder));$('#stForm').reset();$('#dStock').showModal()}
+$('#stForm').addEventListener('submit',async e=>{
+  e.preventDefault();const m=S.mats.find(x=>x.id===stockId);if(!m)return;
+  const q=num($('#st_qty').value),mode=$('#st_mode').value,cur=num(m.stock);
+  const next=Math.max(0,mode==='in'?cur+q:mode==='out'?cur-q:q),delta=+(next-cur).toFixed(2);
+  if(!delta){$('#dStock').close();return}
+  const note=$('#st_note').value.trim()||t({in:'nIn',out:'nOut',set:'nSet'}[mode]);
+  try{await db.doc('materials/'+m.id).update({stock:next,updatedAt:Date.now(),log:[...(m.log||[]),{t:Date.now(),delta,note}].slice(-40)});$('#dStock').close();toast(nm(m)+': '+fmt(next)+' '+t('sq'))}
+  catch{toast(t('tStockFail'))}
+});
+
+$('#copyCsv').addEventListener('click',async()=>{
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=S.mats.map(m=>{const c=S.costs[m.id]||{};return [m.name,m.name_en,m.sku,tType(m.type),tTan(m.tannage),m.grade,m.finish,cl(m),m.thick,m.stock,m.reorder,m.price,c.cost,c.location,c.supplier,m.visible===false?t('no'):t('yes')].map(q).join(',')});
+  try{await navigator.clipboard.writeText([t('csv').map(q).join(','),...rows].join('\n'));toast(t('tCopied'))}catch{toast(t('tNoClip'))}
+});
+
+/* settings */
+const SMAP={name:'s_name',currency:'s_cur',tagline:'s_tag',tagline_en:'s_tag_en',contact:'s_contact',address:'s_addr',phone:'s_phone',email:'s_email',promo:'s_promo',promo_en:'s_promo_en',promoPrice:'s_promoPrice',coord:'s_coord',fb:'s_fb'};
+function fillSettings(){for(const k in SMAP)$('#'+SMAP[k]).value=S.set[k]||''}
+$('#setForm').addEventListener('submit',async e=>{
+  e.preventDefault();const v={};for(const k in SMAP)v[k]=$('#'+SMAP[k]).value.trim();
+  try{await db.doc('settings/shop').update(v);toast(t('tSetSaved'))}catch{try{await db.doc('settings/shop').set({...S.set,...v});toast(t('tSetSaved'))}catch{toast(t('tSetFail'))}}
+});
+
+/* ---------- routing & render ---------- */
+function render(){
+  const adm=isAdmin&&location.hash==='#admin';
+  $('#shopName').textContent=S.set.name||'Лидер Центр';
+  $('#tagline').textContent=(L==='en'&&S.set.tagline_en?S.set.tagline_en:S.set.tagline)||'';
+  $('#foot').textContent=(S.set.name||'')+(S.set.contact?' · '+S.set.contact:'')+' · '+t('footPrice');
+  const img=(el,id)=>{const ok=/^[\w\/.-]+$/.test(id||'');el.classList.toggle('hide',!ok);if(ok&&el.getAttribute('src')!==PURL(id))el.src=PURL(id)};
+  img($('#logo'),S.set.logo);img($('#promoImg'),S.set.promoImg);
+  const pt=(L==='en'&&S.set.promo_en?S.set.promo_en:S.set.promo)||'';
+  $('#promo').classList.toggle('hide',!pt);$('#promoTxt').textContent=pt;
+  $('#promoPrice').textContent=S.set.promoPrice||'';$('#promoPrice').classList.toggle('hide',!S.set.promoPrice);
+  $('#cAddr').textContent=S.set.address||'—';
+  {const u=String(S.set.fb||''),ok=/^https:\/\/(www\.|m\.)?facebook\.com\//.test(u);for(const id of ['#cFb','#dFb']){const a=$(id);a.classList.toggle('hide',!ok);if(ok)a.href=u}}
+  {const m=String(S.set.coord||'').match(/^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/),a=$('#cMap');
+   a.classList.toggle('hide',!m);if(m){a.href='https://www.google.com/maps/search/?api=1&query='+m[1]+','+m[2];$('#cCoord').textContent=m[1]+', '+m[2]}}{const ph=String(S.set.phone||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean),el=$('#cPhone');
+   el.innerHTML=ph.length?ph.map(x=>`<a href="tel:${esc(x.replace(/[^\d+]/g,''))}">${esc(x)}</a>`).join('<br>'):'—';
+   const cb=$('#mCall');cb.classList.toggle('hide',!ph.length);if(ph.length)cb.href='tel:'+ph[0].replace(/[^\d+]/g,'');
+   const fb=$('#mFb'),fu=String(S.set.fb||'');fb.classList.toggle('hide',!/^https:\/\/(www\.|m\.)?facebook\.com\//.test(fu));fb.href=fu;
+   $('#mbar').classList.toggle('hide',adm||(!ph.length&&fb.classList.contains('hide')))}$('#cEmail').textContent=S.set.email||'—';
+  $('#shopTop').classList.toggle('hide',adm);$('#contact').classList.toggle('hide',adm);
+  {const vis=S.mats.filter(m=>m.visible!==false),ps=vis.map(m=>num(m.price)).filter(p=>p>0);
+   $('#stMin').textContent=ps.length?money(Math.min(...ps)):'—';$('#stCount').textContent=vis.length||'—';
+   const pick=vis.filter(m=>m.photos&&m.photos.length).sort((a,b)=>(b.sale?1:0)-(a.sale?1:0)).slice(0,4);
+   const key=pick.map(m=>m.id+m.photos[0]+m.price).join()+L;
+   if(key!==S.colKey){S.colKey=key;$('#collage').innerHTML=pick.map(m=>`<button data-id="${esc(m.id)}" aria-label="${esc(nm(m))}"><img src="${esc(PURL(m.photos[0]))}" alt=""><span class="cap"><span>${esc(nm(m))}</span><i>${money(m.price)}</i></span></button>`).join('')+(S.set.promoPrice?`<div class="ticket"><small>${t('saleTicket')}</small><b>${esc(S.set.promoPrice)}</b></div>`:'')}
+   const pt=(L==='en'&&S.set.promo_en?S.set.promo_en:S.set.promo)||'';
+   const items=[pt&&S.set.promoPrice?pt+' — '+S.set.promoPrice:pt,t('pr1'),t('pr2'),t('pr3'),S.set.phone?t('phone')+': '+S.set.phone:''].filter(Boolean);
+   const tk=items.join('|');if(tk!==S.tk){S.tk=tk;const one=items.map(x=>`<span>${esc(x)}</span>`).join('');$('#track').innerHTML=one+one}}
+  $('#shop').classList.toggle('hide',adm);$('#admin').classList.toggle('hide',!adm);
+  $('#navShop').classList.toggle('on',!adm);$('#navAdmin').classList.toggle('on',adm);
+  renderShop();renderMine();
+  if(isAdmin){renderInv();renderReqs()}
+  reveal();
+}
+function route(){if(location.hash==='#mine'){history.replaceState(null,'',' ');$('#dMine').showModal()}
+  if(location.hash==='#login'){history.replaceState(null,'',' ');if(window.SB_AUTH&&SB_AUTH.on){location.hash='#admin';return}$('#lgMsg').textContent='';$('#dLogin').showModal()}
+  render()}
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#lgBtn');b.disabled=true;$('#lgMsg').textContent='';
+  try{await SB_AUTH.login($('#lg_email').value.trim(),$('#lg_pw').value);location.hash='#admin';location.reload()}
+  catch(err){$('#lgMsg').textContent=t('loginFail')}b.disabled=false});
+$('#logoutBtn').addEventListener('click',async()=>{try{await SB_AUTH.logout()}catch{}location.hash='';location.reload()});
+window.addEventListener('hashchange',route);
+$('#navMine').addEventListener('click',e=>{e.preventDefault();$('#dMine').showModal()});
+
+/* ---------- events ---------- */
+['q','fTan','fSort','fStock'].forEach(i=>$('#'+i).addEventListener('input',renderShop));
+['aq','aFilter'].forEach(i=>$('#'+i).addEventListener('input',renderInv));
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(b){S.type=b.dataset.type;renderShop()}});
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)openDetail(b.dataset.id)});
+$('#collage').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openDetail(b.dataset.id)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const el=document.getElementById(b.dataset.go==='catalog'?'shop':'contact');if(el)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+$('#brandLink').addEventListener('click',e=>{e.preventDefault();if(location.hash)location.hash='';window.scrollTo({top:0,behavior:'smooth'})});
+const revealIO='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const x of es)if(x.isIntersecting){x.target.classList.add('shown');revealIO.unobserve(x.target)}},{threshold:.12}):null;
+function reveal(){for(const el of document.querySelectorAll('.rv:not(.shown)')){if(revealIO)revealIO.observe(el);else el.classList.add('shown')}}
+$('#invTable').addEventListener('click',e=>{const a=e.target.closest('[data-edit]'),b=e.target.closest('[data-stock]');if(a)openEdit(a.dataset.edit);if(b)openStock(b.dataset.stock)});
+$('#addBtn').addEventListener('click',()=>openEdit(null));
+document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c)c.closest('dialog').close()});
+$$('[data-tab]').forEach(b=>b.addEventListener('click',()=>{S.tab=b.dataset.tab;$$('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));for(const k of ['inv','req','set'])$('#tab-'+k).classList.toggle('hide',k!==S.tab);if(S.tab==='set')fillSettings()}));
+
+/* ---------- data ---------- */
+applyLang();
+(async()=>{
+  const timer=setTimeout(()=>{if(!S.loaded){S.msg='cantReach';renderShop()}},10000);
+  [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!db){clearTimeout(timer);S.msg='signIn';renderShop();return}
+  isAdmin=user?!!(await user.canEdit()):false;
+  uid=user?await user.id():null;
+  if(isAdmin){assets=await claude.use('assets');$('#navAdmin').classList.remove('hide');$('#loginLink').textContent=t('admin');$('#loginLink').href='#admin';$('#loginLink').removeAttribute('data-i')}
+  db.collection('materials').onSnapshot(s=>{S.mats=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){S.loaded=true;clearTimeout(timer)}render()},()=>{clearTimeout(timer);S.msg='loadFail';render()});
+  db.doc('settings/shop').onSnapshot(d=>{if(d.exists)Object.assign(S.set,d.data());render()},()=>{});
+  if(isAdmin){
+    db.collection('costs').onSnapshot(s=>{S.costs=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));render()},()=>{});
+    db.collection('inquiries').onSnapshot(s=>{S.inq=s.docs.map(d=>({id:d.id,...d.data()}));S.mine=S.inq.find(x=>x.id===uid)||null;render()},()=>{});
+  }
+  route();
+})();
+}
+</script>
+</body>
+</html>
